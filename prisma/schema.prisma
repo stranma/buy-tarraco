@@ -1,0 +1,58 @@
+// Prisma schema for Tarraco Checklist App
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  password    String
+  createdAt   DateTime     @default(now()) @map("created_at")
+  inspections Inspection[]
+
+  @@map("users")
+}
+
+model Inspection {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  carName   String   @map("car_name")
+  vin       String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items InspectionItem[]
+
+  @@map("inspections")
+}
+
+model InspectionItem {
+  id           String   @id @default(cuid())
+  inspectionId String   @map("inspection_id")
+  sectionId    Int      @map("section_id")
+  subsectionId Int      @map("subsection_id")
+  itemIndex    Int      @map("item_index")
+  status       Status   @default(UNCHECKED)
+  note         String?
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, sectionId, subsectionId, itemIndex])
+  @@map("inspection_items")
+}
+
+enum Status {
+  UNCHECKED
+  OK
+  PROBLEM
+  NA
+}
